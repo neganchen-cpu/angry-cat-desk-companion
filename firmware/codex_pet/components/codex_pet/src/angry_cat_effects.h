@@ -359,9 +359,28 @@ static void angry_character(int nod)
         dx+=(int)(4*cosf(t*27));
         dy-=(int)(6*sinf((now-burst_at)*.00349f));
     }
-    /* 点头与抖动共用前景位移，表情配饰、肩胸遮挡和脸使用同一坐标。 */
-    dy+=nod;
-    paint_head(dx,dy);
+    /* 原创耳机奶牛猫：保留新原画头部与耳机，叠加连击耳机灯效、愤怒眉、青筋与蒸汽火焰 */
+    if(role==CAT){
+        arm_dx=0; arm_dy=0;
+        uint16_t led=stage>=4?EMBER:stage>=3?HONEY:stage>=2?RGB(0xff6b35):SUN;
+        int glow=80+stage*36+(int)(32*sinf(t*(8+stage*3)));
+        if(glow>256) glow=256;
+        box(634,132,12,50,6,led,glow);
+        box(862,132,12,50,6,led,glow);
+        if(stage>=1){
+            int tilt=4+stage*2;
+            stroke(688,144-tilt/2,724,148+tilt/2,4,RGB(0x241e1c));
+            stroke(802,144-tilt/2,766,148+tilt/2,4,RGB(0x241e1c));
+        }
+        if(stage>=2){
+            int vr=7+stage*2+(int)(energy*4);
+            for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
+                curve(842+a*4,72+b*vr,842+a*4,72+b*5,842+a*5,72+b*4,842+a*vr,72+b*4,2,RGB(0xf14623));
+        }
+    }else{
+        dy+=nod;
+        paint_head(dx,dy);
+    }
     dy=arm_dy;
     if(role==CAPYBARA){
         // 独立的橘子沿抛物线跳起，落回毛巾上。

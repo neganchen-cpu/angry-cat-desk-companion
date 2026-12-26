@@ -23,7 +23,7 @@ typedef struct { int down; uint32_t hit,release,order; } KeyState;
 typedef struct { int x,y; } Position;
 enum { CAT, CAPYBARA, PANDA, SHIBA, RABBIT, ROLE_COUNT };
 _Static_assert(ROLE_COUNT==sizeof(role_offsets)/sizeof(role_offsets[0]),"role assets");
-_Static_assert(DESK_BYTES>=ROLE_COUNT*BYTES,"missing role backgrounds");
+_Static_assert(DESK_BYTES>=BYTES,"missing cat background");
 static unsigned theme,role;
 static int clock_dirty,base_dirty;
 static uint32_t last_action;
@@ -105,6 +105,7 @@ static uint16_t *base,*dst;
 extern const unsigned char cat_data[];
 static int year,month,day,weekday,seconds;
 static uint32_t clockTick;
+static uint8_t scene_sys_cpu,scene_sys_mem,scene_sys_disk;
 
 static void release_all(void)
 {
@@ -134,6 +135,8 @@ static void select_theme(unsigned index)
 static void select_role(unsigned index)
 {
     if(index>=ROLE_COUNT)return;
+    /* 合并固件只携带黑猫角色素材，角色固定为 CAT。 */
+    index=CAT;
     role=index;
     clock_dirty=1;
     memcpy(base,cat_data+role_offsets[role],BYTES);
@@ -348,31 +351,33 @@ static void cat_tail(void)
     phase+=(3.0f+6.5f*drive)*elapsed*.001f;
     if(phase>=6.2831853f)phase-=6.2831853f;
 
-    // 两段曲线在弯钩处共用竖向切线。尾尖稍后回摆，甩到尽头时轻轻内收。
+    // 两段曲线在弯钩处共用竖向切线；整体下移避开右上角 CPU/GPU/RAM 看板（y=12..106）。
     float sway=sinf(phase),lag=sinf(phase-.45f-.28f*drive);
-    int x=1202+(int)((16+21*drive)*sway);
-    int y=144+(int)(15*cosf(phase)-9*drive);
-    int tip_x=x-60+(int)(23*(lag-sway));
-    int tip_y=y-36+(int)(10*drive*cosf(phase-.7f));
-    curve(956,331,1106,339,x,224,x,y,21,FUR);
-    curve(x,y,x,y-49,tip_x+26,tip_y-34,tip_x,tip_y,21,FUR);
+    int x=1202+(int)((16+20*drive)*sway);
+    int y=194+(int)(12*cosf(phase)-6*drive);
+    int tip_x=x-56+(int)(22*(lag-sway));
+    int tip_y=y-26+(int)(8*drive*cosf(phase-.7f));
+    curve(956,331,1106,339,x,262,x,y,21,FUR);
+    curve(x,y,x,y-36,tip_x+24,tip_y-22,tip_x,tip_y,21,FUR);
     for(int j=BOARD_Y;j<360;j++)memcpy(dst+j*CW+920,base+j*CW+920,(CW-920)*2);
 }
 static void decorations(void)
 {
     float t=(now%600000)*.001f;
     cat_tail();
-    int shift=sinf(t*2.8f)*10;
-    curve(111,319,78+shift,303,148+shift,297,122+shift,279,2,RGB(0xfffdf3));
+    /* 薄荷绿咖啡杯袅袅热气（匹配新杯口位置 x=118, y=286） */
+    int shift=sinf(t*2.8f)*8;
+    curve(118,288,92+shift,272,146+shift,264,124+shift,246,2,RGB(0xfffdf3));
+    /* 原创耳机奶牛猫周期眨眼（精准覆盖左右眼 x=706/784, y=162） */
     if(!stage&&now%4090>=3920)for(int i=0;i<2;i++){
-        int x=i?846:691;
-        box(x-58,148,116,48,8,FUR,256);
-        stroke(x-36,171,x+32,i?165:177,2,SUN);
+        int x=i?784:706;
+        box(x-20,151,40,22,8,RGB(0x312c2a),256);
+        stroke(x-14,163,x+14,i?160:166,2,SUN);
     }
     if(!stage&&energy>.08f&&rage>12){
         int r=8+energy*10;
         for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
-            curve(906+a*5,55+b*r,906+a*5,55+b*6,906+a*6,55+b*5,906+a*r,55+b*5,2,RGB(0xf14623));
+            curve(842+a*4,72+b*r,842+a*4,72+b*5,842+a*5,72+b*4,842+a*r,72+b*4,2,RGB(0xf14623));
     }
 }
 static void sparkle(int x,int y,int r)
@@ -390,6 +395,7 @@ static void slide_piece(int x,int y,int width,int height,int dx,int dy)
 }
 static void role_effects(void)
 {
+    if(role!=CAT)return;
     float t=(now%600000)*.001f;
     int beat=(int)(energy*8);
     switch(role){
@@ -520,6 +526,100 @@ static void restore_background(void)
 #endif
     memcpy(dst,base,BYTES);
 }
+static void draw_tiny_char(int x,int y,char ch,uint16_t color,int scale)
+{
+    static const uint8_t font5x7[][7]={
+        {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}, /* 0 */
+        {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E}, /* 1 */
+        {0x0E,0x11,0x01,0x06,0x08,0x10,0x1F}, /* 2 */
+        {0x1E,0x01,0x01,0x0E,0x01,0x01,0x1E}, /* 3 */
+        {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}, /* 4 */
+        {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E}, /* 5 */
+        {0x0E,0x10,0x1E,0x11,0x11,0x11,0x0E}, /* 6 */
+        {0x1F,0x01,0x02,0x04,0x08,0x08,0x08}, /* 7 */
+        {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}, /* 8 */
+        {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}, /* 9 */
+        {0x19,0x19,0x02,0x04,0x08,0x13,0x13}, /* % */
+        {0x0E,0x11,0x10,0x10,0x10,0x11,0x0E}, /* C */
+        {0x1E,0x11,0x11,0x1E,0x10,0x10,0x10}, /* P */
+        {0x11,0x11,0x11,0x11,0x11,0x11,0x0E}, /* U */
+        {0x11,0x1B,0x15,0x15,0x11,0x11,0x11}, /* M */
+        {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F}, /* E */
+        {0x1C,0x12,0x11,0x11,0x11,0x12,0x1C}, /* D */
+        {0x0F,0x10,0x10,0x0E,0x01,0x01,0x1E}, /* S */
+        {0x11,0x12,0x14,0x18,0x14,0x12,0x11}, /* K */
+        {0x0E,0x11,0x10,0x17,0x11,0x11,0x0F}, /* G */
+        {0x1E,0x11,0x11,0x1E,0x14,0x12,0x11}, /* R */
+        {0x0E,0x11,0x11,0x1F,0x11,0x11,0x11}, /* A */
+    };
+    int idx=-1;
+    if(ch>='0'&&ch<='9') idx=ch-'0';
+    else if(ch=='%') idx=10;
+    else if(ch=='C') idx=11;
+    else if(ch=='P') idx=12;
+    else if(ch=='U') idx=13;
+    else if(ch=='M') idx=14;
+    else if(ch=='E') idx=15;
+    else if(ch=='D') idx=16;
+    else if(ch=='S') idx=17;
+    else if(ch=='K') idx=18;
+    else if(ch=='G') idx=19;
+    else if(ch=='R') idx=20;
+    else if(ch=='A') idx=21;
+    if(idx<0) return;
+    for(int r=0;r<7;r++){
+        uint8_t row=font5x7[idx][r];
+        for(int c=0;c<5;c++){
+            if(row&(1<<(4-c))){
+                box(x+c*scale,y+r*scale,scale,scale,0,color,256);
+            }
+        }
+    }
+}
+
+static void draw_tiny_str(int x,int y,const char *s,uint16_t color,int scale)
+{
+    while(*s){
+        draw_tiny_char(x,y,*s++,color,scale);
+        x+=6*scale;
+    }
+}
+
+/* 融入工位右上墙面的手绘便利贴电脑监控（CPU / GPU / RAM），
+ * 位于 y=12..106，猫尾巴已下移至 y>=148，绝不遮挡。 */
+static void draw_sys_memo(void)
+{
+    const int mx=1052,my=12,mw=210,mh=96;
+    box(mx+4,my+5,mw,mh,14,RGB(0xD8C29E),150);
+    panel(mx,my,mw,mh,14,RGB(0xFFF9E8),256);
+    /* 顶部手绘小红图钉 */
+    box(mx+mw/2-8,my-6,16,16,8,INK,256);
+    box(mx+mw/2-5,my-3,10,10,5,RGB(0xF14623),256);
+    box(mx+mw/2-2,my-1,3,3,1,RGB(0xFFD6CC),256);
+
+    const char *names[3]={"CPU","GPU","RAM"};
+    const uint16_t cols[3]={RGB(0x3B82F6),RGB(0x22B07D),RGB(0xF59E0B)};
+    uint8_t vals[3]={scene_sys_cpu,scene_sys_disk,scene_sys_mem};
+    for(int i=0;i<3;i++){
+        int ry=my+15+i*26;
+        uint8_t v=vals[i]>100?100:vals[i];
+        draw_tiny_str(mx+13,ry+1,names[i],INK,2);
+        int bx=mx+55,bw=86,bh=14;
+        box(bx,ry+1,bw,bh,6,INK,256);
+        box(bx+2,ry+3,bw-4,bh-4,4,RGB(0xEFE3CE),256);
+        int fw=(bw-4)*v/100;
+        if(fw>0){
+            if(fw<6&&v>0) fw=6;
+            if(fw>bw-4) fw=bw-4;
+            box(bx+2,ry+3,fw,bh-4,4,cols[i],256);
+        }
+        char pbuf[8];
+        snprintf(pbuf,sizeof(pbuf),"%u%%",(unsigned)v);
+        int plen=(int)strlen(pbuf)*12-2;
+        draw_tiny_str(mx+mw-12-plen,ry+1,pbuf,INK,2);
+    }
+}
+
 static void render_scene(uint16_t *target,int dt)
 {
     step_slide();
@@ -531,6 +631,7 @@ static void render_scene(uint16_t *target,int dt)
     if(slide.active)shoulder_lean=0;
     if(slide.active)prepare_slide();
     restore_background();
+    draw_sys_memo();
     stats();
     animate_face();
     // 画面左右独立选键，宽键按中心归属，隐藏键不占用爪子。
