@@ -359,23 +359,23 @@ static void angry_character(int nod)
         dx+=(int)(4*cosf(t*27));
         dy-=(int)(6*sinf((now-burst_at)*.00349f));
     }
-    /* 原创耳机奶牛猫：保留新原画头部与耳机，叠加连击耳机灯效、愤怒眉、青筋与蒸汽火焰 */
+    /* 原创大脸耳机黑猫：保留原画大脸与耳机，叠加连击耳罩灯效、愤怒眉、青筋与蒸汽火焰 */
     if(role==CAT){
         arm_dx=0; arm_dy=0;
         uint16_t led=stage>=4?EMBER:stage>=3?HONEY:stage>=2?RGB(0xff6b35):SUN;
-        int glow=80+stage*36+(int)(32*sinf(t*(8+stage*3)));
+        int glow=90+stage*38+(int)(36*sinf(t*(8+stage*3)));
         if(glow>256) glow=256;
-        box(634,132,12,50,6,led,glow);
-        box(862,132,12,50,6,led,glow);
+        box(526,142,14,60,7,led,glow);
+        box(970,142,14,60,7,led,glow);
         if(stage>=1){
-            int tilt=4+stage*2;
-            stroke(688,144-tilt/2,724,148+tilt/2,4,RGB(0x241e1c));
-            stroke(802,144-tilt/2,766,148+tilt/2,4,RGB(0x241e1c));
+            int tilt=6+stage*3;
+            stroke(642,148-tilt/2,734,156+tilt/2,6,RGB(0x181311));
+            stroke(868,148-tilt/2,776,156+tilt/2,6,RGB(0x181311));
         }
         if(stage>=2){
-            int vr=7+stage*2+(int)(energy*4);
+            int vr=8+stage*2+(int)(energy*4);
             for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
-                curve(842+a*4,72+b*vr,842+a*4,72+b*5,842+a*5,72+b*4,842+a*vr,72+b*4,2,RGB(0xf14623));
+                curve(924+a*5,66+b*vr,924+a*5,66+b*6,924+a*6,66+b*5,924+a*vr,66+b*5,2,RGB(0xf14623));
         }
     }else{
         dy+=nod;

@@ -365,19 +365,19 @@ static void decorations(void)
 {
     float t=(now%600000)*.001f;
     cat_tail();
-    /* 薄荷绿咖啡杯袅袅热气（匹配新杯口位置 x=118, y=286） */
+    /* 薄荷绿咖啡杯袅袅热气（精准从杯口 x=119, y=312 升起） */
     int shift=sinf(t*2.8f)*8;
-    curve(118,288,92+shift,272,146+shift,264,124+shift,246,2,RGB(0xfffdf3));
-    /* 原创耳机奶牛猫周期眨眼（精准覆盖左右眼 x=706/784, y=162） */
+    curve(119,312,94+shift,296,144+shift,286,124+shift,268,2,RGB(0xfffdf3));
+    /* 原创大脸耳机黑猫周期眨眼（精准覆盖左右大眼 x=689/821, y=166） */
     if(!stage&&now%4090>=3920)for(int i=0;i<2;i++){
-        int x=i?784:706;
-        box(x-20,151,40,22,8,RGB(0x312c2a),256);
-        stroke(x-14,163,x+14,i?160:166,2,SUN);
+        int x=i?821:689;
+        box(x-52,144,104,50,10,RGB(0x221b18),256);
+        stroke(x-36,169,x+36,i?163:175,3,SUN);
     }
     if(!stage&&energy>.08f&&rage>12){
         int r=8+energy*10;
         for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
-            curve(842+a*4,72+b*r,842+a*4,72+b*5,842+a*5,72+b*4,842+a*r,72+b*4,2,RGB(0xf14623));
+            curve(924+a*5,66+b*r,924+a*5,66+b*6,924+a*6,66+b*5,924+a*r,66+b*5,2,RGB(0xf14623));
     }
 }
 static void sparkle(int x,int y,int r)

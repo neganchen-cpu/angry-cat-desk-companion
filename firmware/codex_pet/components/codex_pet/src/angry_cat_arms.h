@@ -16,7 +16,7 @@ typedef struct {
 } ArmStyle;
 
 static const ArmStyle arm_style[ROLE_COUNT]={
-    [CAT]     ={636,876,270,592,916, 30,24,18,22,1, RGB(0x1b1614),RGB(0x2f2a27),RGB(0xf5f1e8),RGB(0x221d1b),RGB(0x524943)},
+    [CAT]     ={636,876,270,592,916, 30,24,18,22,0, RGB(0x120d0c),FUR,         RGB(0x322724),RGB(0x1b1513),RGB(0x52433d)},
     [CAPYBARA]={614,826,272,566,874, 32,26,20,23,0, RGB(0x5d2f14),RGB(0xf29b3e),RGB(0xffb558),RGB(0xd47528),RGB(0xffcc78)},
     [PANDA]   ={604,850,266,556,898, 34,28,22,25,0, RGB(0x21140f),RGB(0x3f2a22),RGB(0x473028),RGB(0x2d1d16),RGB(0x5e4335)},
     [SHIBA]   ={628,814,266,574,868, 31,25,19,22,1, RGB(0x5d2817),RGB(0xfb912b),RGB(0xffeed6),RGB(0xd6621a),RGB(0xffbc58)},
