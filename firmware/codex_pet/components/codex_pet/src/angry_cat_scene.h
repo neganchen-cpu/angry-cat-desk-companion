@@ -249,7 +249,7 @@ static void cache_clock(void)
     clock_dirty=0;
     minute=seconds/60;last_day=day;last_month=month;last_week=weekday;valid=!!year;
     dst=base;
-    text_color=RGB(0xe6f8ff);
+    text_color=INK;
     if(year){
         centered(DAY_BASE+weekday,145,38,256);
         snprintf(s,sizeof(s),"%02d/%02d",month,day);
@@ -263,14 +263,14 @@ static void cache_clock(void)
 static void stats(void)
 {
     char s[32];
-    text_color=RGB(0xd8f4ff);
+    text_color=INK;
     unsigned k=keyCount%100000000,c=clickCount%10000000;
     if(k<1000)snprintf(s,sizeof(s),"%u",k);
     else snprintf(s,sizeof(s),"%u,%03u",k/1000,k%1000);
     digits(163,198,k>=1000000?5:k>=100000?4:k>=10000?3:2,s,0);
     snprintf(s,sizeof(s),"%u",c);
     digits(322,198,c>=100000?5:c>=10000?4:c>=1000?3:2,s,0);
-    text_color=RGB(0xe6f8ff);
+    text_color=INK;
 }
 static void box(int x,int y,int w,int h,int r,uint16_t color,int alpha)
 {
@@ -361,96 +361,71 @@ __attribute__((unused)) static void cat_tail(void)
     curve(x,y,x,y-36,tip_x+24,tip_y-22,tip_x,tip_y,21,FUR);
     for(int j=BOARD_Y;j<360;j++)memcpy(dst+j*CW+920,base+j*CW+920,(CW-920)*2);
 }
-/* 赛博猫 5 档实时霓虹 LED 面罩表情（待机 / 专注 / 连击兴奋 / 过载警告 / 赛博暴走） */
+/* Nano Banana 日系手绘大脸耳机黑猫 5 档动态表情（精准对齐眼位 702/808, y=142 与嘴位 755, y=182） */
 static void draw_cyber_face(void)
 {
     float t=(now%600000)*.001f;
-    uint16_t visor=RGB(0x080e1c);
-    uint16_t neon=stage>=4?RGB(0xff1e66):stage>=3?RGB(0xff621f):stage>=2?RGB(0xffd600):RGB(0x00eeff);
-    uint16_t core=stage>=4?RGB(0xffc2d6):stage>=3?RGB(0xffe0c8):stage>=2?RGB(0xfff8c4):RGB(0xd8feff);
-    int bob=(int)(energy*4.0f*sinf(t*14.0f));
-    int ey=164+bob;
-
-    /* 两侧耳罩 LED 随连击呼吸/变色 */
-    int pod_a=120+stage*30+(int)(32*sinf(t*(6+stage*3)));
-    if(pod_a>256) pod_a=256;
-    box(532,142,10,54,5,neon,pod_a);
-    box(968,142,10,54,5,neon,pod_a);
-
+    uint16_t coat=RGB(0x36312d);
     if(stage==0){
-        /* 0 档待机：冷静发光青色半眯眼 + 周期流畅眨眼 + 萌系 :3 赛博嘴 */
-        int blinking=(now%3800)>=3640;
-        for(int i=0;i<2;i++){
-            int ex=i?822:688;
-            if(blinking){
-                box(ex-38,ey-2,76,6,3,neon,256);
-            }else{
-                box(ex-42,ey-18,84,36,16,neon,256);
-                box(ex-30,ey-10,60,20,10,core,256);
-                box(ex-44,ey-22,88,12,0,visor,256);
+        /* 0 档待机：自然周期眨眼，完整保留原画大眼神态 */
+        if(now%4100>=3930){
+            for(int i=0;i<2;i++){
+                int ex=i?808:702;
+                box(ex-31,126,62,33,9,coat,256);
+                stroke(ex-22,143,ex+22,i?139:146,2,SUN);
             }
         }
-        /* 发光 :3 猫嘴 */
-        curve(733,198+bob,740,210+bob,750,210+bob,755,200+bob,2,neon);
-        curve(755,200+bob,760,210+bob,770,210+bob,777,198+bob,2,neon);
-    }else if(stage==1){
-        /* 1 档专注敲码：锐利聚焦双眸 + 嘴角微扬 */
-        int shift=(int)(energy*6.0f*sinf(t*9.0f));
-        for(int i=0;i<2;i++){
-            int ex=(i?822:688)+shift;
-            box(ex-44,ey-16,88,32,14,neon,256);
-            box(ex-32,ey-8,64,16,8,core,256);
-            stroke(ex-44,ey-18+(i?6:0),ex+44,ey-18+(i?0:6),6,visor);
-        }
-        curve(736,204+bob,748,212+bob,764,212+bob,776,200+bob,2,neon);
-    }else if(stage==2){
-        /* 2 档加速连击：电光金黄 > < 兴奋弯眼 + 开心张口 */
-        stroke(654,ey-16,722,ey,5,neon);
-        stroke(722,ey,654,ey+16,5,neon);
-        stroke(660,ey-12,714,ey,2,core);
-        stroke(714,ey,660,ey+12,2,core);
-        stroke(856,ey-16,788,ey,5,neon);
-        stroke(788,ey,856,ey+16,5,neon);
-        stroke(850,ey-12,796,ey,2,core);
-        stroke(796,ey,850,ey+12,2,core);
-        box(735,196+bob,40,20,10,neon,256);
-        box(741,200+bob,28,12,6,visor,256);
-    }else if(stage==3){
-        /* 3 档过载警告：炽橙怒目斜眉 + 露牙呐喊 */
-        for(int i=0;i<2;i++){
-            int ex=i?822:688;
-            box(ex-44,ey-20,88,40,16,neon,256);
-            box(ex-28,ey-10,56,20,9,core,256);
-            stroke(ex-46,ey-22+(i?16:-4),ex+46,ey-22+(i?-4:16),9,visor);
-        }
-        box(728,194+bob,54,24,10,neon,256);
-        box(734,198+bob,42,16,7,visor,256);
-        box(740,198+bob,8,6,2,core,256);
-        box(762,198+bob,8,6,2,core,256);
-    }else{
-        /* 4 档赛博暴走 OVERDRIVE：炽红激光暴走眼 + 狂啸 + 扫描线电弧 */
-        int jit=(int)(3.0f*sinf(t*42.0f));
-        for(int i=0;i<2;i++){
-            int ex=(i?822:688)+jit;
-            box(ex-48,ey-22,96,44,18,neon,256);
-            box(ex-34,ey-12,68,24,10,core,256);
-            stroke(ex-50,ey-24+(i?20:-4),ex+50,ey-24+(i?-4:20),10,visor);
-        }
-        /* 面罩扫描电弧 */
-        box(616,ey-2+(int)(18*sinf(t*28.0f)),278,3,1,core,140);
-        box(722,192+bob,66,28,12,neon,256);
-        box(728,197+bob,54,18,8,visor,256);
-        box(736,197+bob,9,7,2,core,256);
-        box(765,197+bob,9,7,2,core,256);
+        return;
     }
+    if(stage==1){
+        /* 1 档专注敲码：微微压低酷酷斜眉 + 嘴角小弧度 */
+        stroke(674,126,728,133,4,INK);
+        stroke(836,126,782,133,4,INK);
+        return;
+    }
+    if(stage==2){
+        /* 2 档加速连击：兴奋 > < 弯眼 + 开心张嘴 + 额角小青筋 */
+        for(int i=0;i<2;i++){
+            int ex=i?808:702;
+            box(ex-32,125,64,34,9,coat,256);
+        }
+        stroke(680,130,722,142,4,SUN);
+        stroke(722,142,680,154,4,SUN);
+        stroke(830,130,788,142,4,SUN);
+        stroke(788,142,830,154,4,SUN);
+        box(738,173,34,19,8,coat,256);
+        box(743,176,24,15,7,INK,256);
+        box(746,181,18,8,4,RGB(0xe56b6f),256);
+        int vr=7+(int)(energy*5);
+        for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
+            curve(882+a*4,56+b*vr,882+a*4,56+b*5,882+a*5,56+b*4,882+a*vr,56+b*4,2,RGB(0xf14623));
+        return;
+    }
+    /* 3~4 档过载/暴走：怒目斜眉 + 灼热双眸 + 露牙呐喊 + 青筋（配合蒸汽火焰） */
+    int jit=stage>=4?(int)(2.5f*sinf(t*36.0f)):0;
+    uint16_t eye_c=stage>=4?RGB(0xff4d24):RGB(0xffb703);
+    for(int i=0;i<2;i++){
+        int ex=(i?808:702)+jit;
+        box(ex-32,125,64,34,9,coat,256);
+        box(ex-26,130,52,26,11,eye_c,256);
+        box(ex-8,134,16,18,6,INK,256);
+        box(ex-14,135,7,7,3,RGB(0xffffff),256);
+        stroke(ex-32,124+(i?12:-2),ex+32,124+(i?-2:12),6,coat);
+        stroke(ex-30,127+(i?10:0),ex+30,127+(i?0:10),3,INK);
+    }
+    box(732+jit,172,46,24,10,coat,256);
+    box(736+jit,174,38,21,9,INK,256);
+    box(740+jit,182,30,11,5,RGB(0xe63946),256);
+    box(741+jit,175,7,6,2,RGB(0xffffff),256);
+    box(762+jit,175,7,6,2,RGB(0xffffff),256);
+    int vr=9+(int)(energy*6);
+    for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)
+        curve(882+a*4,56+b*vr,882+a*4,56+b*5,882+a*5,56+b*4,882+a*vr,56+b*4,2,RGB(0xf14623));
 }
 
 static void decorations(void)
 {
-    float t=(now%600000)*.001f;
-    /* 取消多余尾巴，保持右侧赛博看板清爽；能量杯飘起青色能量流 */
-    int shift=(int)(sinf(t*3.2f)*7.0f);
-    curve(117,310,98+shift,292,138+shift,280,120+shift,262,2,RGB(0x00e5ff));
+    /* 画面清爽干净：无左侧奇怪线条、无多余尾巴 */
     draw_cyber_face();
 }
 static void sparkle(int x,int y,int r)
@@ -536,14 +511,13 @@ static int active(int i){return (mask&(1<<i))||now-clickAt[i]<150;}
 static void draw_mouse(void)
 {
     int x=mouse.x,y=mouse.y;
-    uint16_t cyan=RGB(0x00e5ff);
-    box(x-43,y-23,92,73,34,RGB(0x050a14),120);
-    box(x-44,y-35,88,72,34,RGB(0x00a8cc),256);
-    box(x-41,y-32,82,66,31,RGB(0x1a243a),256);
-    for(int i=0;i<2;i++)if(active(i))box(x+(i?-38:3),y+2,35,27,13,cyan,256);
-    box(x-41,y-2,82,2,0,RGB(0x00a8cc),256);
-    box(x-1,y,2,33,0,RGB(0x00a8cc),256);
-    box(x-6,y+5,13,21,6,active(2)?RGB(0xff2e93):cyan,256);
+    box(x-43,y-23,92,73,34,RGB(0x924021),78);
+    panel(x-44,y-33,88,76,34,RGB(0xb99981),256);
+    panel(x-44,y-35,88,70,34,PAPER,256);
+    for(int i=0;i<2;i++)if(active(i))box(x+(i?-38:3),y+2,35,27,13,SUN,256);
+    box(x-41,y-2,82,2,0,INK,256);
+    box(x-1,y,2,33,0,INK,256);
+    panel(x-6,y+5,13,21,6,active(2)?SUN:RGB(0xc3aa95),256);
 }
 typedef struct {int16_t lo,hi;} ArmSpan;
 static int arm_dx,arm_dy,arm_mood;
@@ -659,33 +633,27 @@ static void draw_tiny_str(int x,int y,const char *s,uint16_t color,int scale)
     }
 }
 
-/* 融入赛博工位右上角的科幻半透明 HUD 遥测看板（CPU / GPU / RAM） */
+/* 融入温暖日系奶油墙面右上角的手绘小红图钉便利贴（CPU / GPU / RAM） */
 static void draw_sys_memo(void)
 {
-    const int mx=1046,my=14,mw=218,mh=98;
-    uint16_t cyan=RGB(0x00e5ff);
-    uint16_t text_hi=RGB(0xe8f9ff);
-    box(mx,my,mw,mh,12,RGB(0x0c162b),225);
-    box(mx,my,mw,2,0,RGB(0x1e5c82),256);
-    box(mx,my+mh-2,mw,2,0,RGB(0x1e5c82),256);
-    box(mx,my,2,mh,0,RGB(0x1e5c82),256);
-    box(mx+mw-2,my,2,mh,0,RGB(0x1e5c82),256);
-    /* 四角霓虹青色科技角标 */
-    box(mx,my,18,3,0,cyan,256); box(mx,my,3,16,0,cyan,256);
-    box(mx+mw-18,my,18,3,0,cyan,256); box(mx+mw-3,my,3,16,0,cyan,256);
-    box(mx,my+mh-3,18,3,0,cyan,256); box(mx,my+mh-16,3,16,0,cyan,256);
-    box(mx+mw-18,my+mh-3,18,3,0,cyan,256); box(mx+mw-3,my+mh-16,3,16,0,cyan,256);
+    const int mx=1052,my=12,mw=210,mh=96;
+    box(mx+4,my+5,mw,mh,14,RGB(0xD8C29E),150);
+    panel(mx,my,mw,mh,14,RGB(0xFFF9E8),256);
+    /* 顶部手绘小红图钉 */
+    box(mx+mw/2-8,my-6,16,16,8,INK,256);
+    box(mx+mw/2-5,my-3,10,10,5,RGB(0xF14623),256);
+    box(mx+mw/2-2,my-1,3,3,1,RGB(0xFFD6CC),256);
 
     const char *names[3]={"CPU","GPU","RAM"};
-    const uint16_t cols[3]={RGB(0x00e5ff),RGB(0x18f2a2),RGB(0xff3b9a)};
+    const uint16_t cols[3]={RGB(0x3B82F6),RGB(0x22B07D),RGB(0xF59E0B)};
     uint8_t vals[3]={scene_sys_cpu,scene_sys_disk,scene_sys_mem};
     for(int i=0;i<3;i++){
-        int ry=my+15+i*27;
+        int ry=my+15+i*26;
         uint8_t v=vals[i]>100?100:vals[i];
-        draw_tiny_str(mx+13,ry+1,names[i],text_hi,2);
-        int bx=mx+57,bw=88,bh=14;
-        box(bx,ry+1,bw,bh,6,RGB(0x1c3254),256);
-        box(bx+2,ry+3,bw-4,bh-4,4,RGB(0x081020),256);
+        draw_tiny_str(mx+13,ry+1,names[i],INK,2);
+        int bx=mx+55,bw=86,bh=14;
+        box(bx,ry+1,bw,bh,6,INK,256);
+        box(bx+2,ry+3,bw-4,bh-4,4,RGB(0xEFE3CE),256);
         int fw=(bw-4)*v/100;
         if(fw>0){
             if(fw<6&&v>0) fw=6;
@@ -695,7 +663,7 @@ static void draw_sys_memo(void)
         char pbuf[8];
         snprintf(pbuf,sizeof(pbuf),"%u%%",(unsigned)v);
         int plen=(int)strlen(pbuf)*12-2;
-        draw_tiny_str(mx+mw-12-plen,ry+1,pbuf,text_hi,2);
+        draw_tiny_str(mx+mw-12-plen,ry+1,pbuf,INK,2);
     }
 }
 
